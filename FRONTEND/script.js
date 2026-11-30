@@ -8,9 +8,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // -------------------------------------------------------------
   // 1. ACTIVE MULTI-ORIGIN PROBING ENGINE (Solves Localhost & Offline Errors)
   // -------------------------------------------------------------
-  let API_BASE = (window.location.port === "8000" || window.location.protocol === "https:") 
-    ? window.location.origin 
-    : "http://" + (window.location.hostname || "127.0.0.1") + ":8000";
+  let API_BASE = localStorage.getItem("CUSTOM_API_BASE")
+    || ((window.location.port === "8000" || window.location.protocol === "https:") 
+      ? window.location.origin 
+      : "http://" + (window.location.hostname || "127.0.0.1") + ":8000");
 
   async function resolveActiveBackend() {
     const port = "8000";
@@ -1719,6 +1720,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function checkBackendHealth() {
     const pill = document.getElementById("backendStatusPill");
+    if (pill && !pill.dataset.configured) {
+      pill.dataset.configured = "true";
+      pill.style.cursor = "pointer";
+      pill.title = "Click to configure custom backend URL (e.g. cloud host or ngrok tunnel)";
+      pill.addEventListener("click", () => {
+        const current = localStorage.getItem("CUSTOM_API_BASE") || API_BASE;
+        const entered = prompt(
+          "Enter Backend Gateway URL (e.g. https://your-backend.railway.app or https://xxx.ngrok-free.app):\nLeave blank to reset to auto-detect.",
+          current
+        );
+        if (entered !== null) {
+          const trimmed = entered.trim();
+          if (trimmed === "") {
+            localStorage.removeItem("CUSTOM_API_BASE");
+            alert("Reset backend gateway to automatic resolution.");
+          } else {
+            localStorage.setItem("CUSTOM_API_BASE", trimmed.replace(/\/$/, ""));
+            alert("Backend gateway set to:\n" + trimmed.replace(/\/$/, ""));
+          }
+          location.reload();
+        }
+      });
+    }
     try {
       const healthUrl = (API_BASE || window.location.origin || "http://127.0.0.1:8000") + "/api/v1/health";
       const res = await fetch(healthUrl, { method: "GET" });
